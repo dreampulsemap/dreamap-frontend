@@ -9,6 +9,9 @@ const EN_PAGE_PREFIXES = ['/dream-meanings']
 export default function Document(props) {
   const page = props?.__NEXT_DATA__?.page || ''
   const htmlLang = EN_PAGE_PREFIXES.some((p) => page.startsWith(p)) ? 'en' : 'tr'
+  // /devir (hasta devir-teslim panosu) ayrı bir uygulama: kendi manifesti ve
+  // simgesi var, Lunosfer'in küre betiğine (≈600 KB) ihtiyacı yok.
+  const isDevir = page === '/devir' || page.startsWith('/devir/')
   return (
     <Html lang={htmlLang}>
       <Head>
@@ -23,9 +26,9 @@ export default function Document(props) {
         {/* Pinterest site doğrulaması (lunosfer.com "üzerine alma"): pinlerde
             marka adı/analizler için. Kaldırılırsa doğrulama düşer. */}
         <meta name="p:domain_verify" content="e5bf078ee31df3c1f988bad9f2648261" />
-        <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href={isDevir ? '/devir.webmanifest' : '/manifest.webmanifest'} />
+        <link rel="icon" href={isDevir ? '/devir/icon-192.png' : '/favicon.ico'} sizes={isDevir ? '192x192' : 'any'} />
+        <link rel="apple-touch-icon" href={isDevir ? '/devir/apple-touch-icon.png' : '/apple-touch-icon.png'} />
         {/* Globe.gl — jsDelivr CDN. Kendi Three.js kopyasını dahili bundle
             ediyor (globe.controls() ile kendi kontrollerini de yönetiyor),
             bu yüzden ayrı bir three.min.js script'i GEREKMİYOR — önceden
@@ -44,7 +47,9 @@ export default function Document(props) {
             garanti ediyor — tüm sayfalarda gereken (MiniGlobe anasayfada
             her zaman render oluyor) global bir script için Next'in önerdiği
             tam olarak bu. */}
-        <Script src="https://cdn.jsdelivr.net/npm/globe.gl@2.33.0/dist/globe.gl.min.js" strategy="beforeInteractive" />
+        {!isDevir && (
+          <Script src="https://cdn.jsdelivr.net/npm/globe.gl@2.33.0/dist/globe.gl.min.js" strategy="beforeInteractive" />
+        )}
       </Head>
       <body>
         <Main />

@@ -11,15 +11,25 @@ import OnboardingHost from '@/components/game/OnboardingTour'
 import { useRouter } from 'next/router'
 import { initPostHogClient, capturePageview } from '@/lib/posthog-client'
 
+// /devir: hasta devir-teslim panosu (ayrı ürün, ayrı Supabase projesi).
+// Lunosfer kabuğu, analitik ve oyun katmanları orada HİÇ yüklenmez —
+// özellikle PostHog'un oturum kaydı/otomatik yakalaması hasta verisi
+// içeren ekranları görmemeli.
+const isDevirPath = (path) => path === '/devir' || String(path || '').startsWith('/devir/') || String(path || '').startsWith('/devir?')
+
 export default function App({ Component, pageProps }) {
   const router = useRouter()
   const { i18n } = useTranslation()
+  const isDevir = isDevirPath(router.pathname)
 
   useEffect(() => {
+    if (isDevirPath(window.location.pathname)) return undefined
     initPostHogClient()
     capturePageview(window.location.href)
 
-    const handleRouteChange = (url) => capturePageview(url)
+    const handleRouteChange = (url) => {
+      if (!isDevirPath(url)) capturePageview(url)
+    }
     router.events.on('routeChangeComplete', handleRouteChange)
     return () => router.events.off('routeChangeComplete', handleRouteChange)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -44,6 +54,18 @@ export default function App({ Component, pageProps }) {
   // Android'de kendi başlığı + geri butonu olan ekranlar (MainScreen fullScreenRoutes):
   // uygulama üst/alt barı gösterilmez, yoksa çift başlık oluşur.
   const ownHeader = ['/notifications', '/blocked-users', '/deep-analysis'].includes(router.pathname)
+
+  if (isDevir) {
+    return (
+      <>
+        <Head>
+          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+          <meta name="theme-color" content="#EDF0F3" />
+        </Head>
+        <Component {...pageProps} />
+      </>
+    )
+  }
 
   return (
     <>
